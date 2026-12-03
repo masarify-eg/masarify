@@ -1,0 +1,1532 @@
+<!doctype html>
+<!--
+  مصاريفي — تطبيق مصاريف ودخل، ملف واحد HTML.
+  كل حاجة جوه الملف: التصميم في <style> تحت، والكود في <script> في آخر الصفحة.
+  البيانات بتتحفظ في المتصفح نفسه (localStorage) بمفتاح: masarify.v1
+  الأقسام: مصاريف (months) · دخل (income) · مصاريف متكررة (recurring) · الإعدادات (settings)
+  عايز تعدّل حاجة؟ الألوان فوق في :root، والتصنيفات في CATS، ومصادر الدخل في SOURCES.
+-->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fdfcfb">
+<title>مصاريفي — دخل ومصاريف</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مصاريفي">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23251f21'/%3E%3Ctext x='32' y='45' font-size='34' text-anchor='middle' fill='%2373a89a' font-family='sans-serif'%3E%D9%85%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#251f21; --ink2:#585254; --ink3:#8d888a; --hairline:#eae9ea;
+  --page:#fdfcfb; --ground:#f4efec; --muted:#f6f2ef; --teal:#73a89a; --teal-wash:rgba(115,168,154,.12);
+  --red:#ed313e; --red-wash:rgba(237,49,62,.1);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,"Noto Kufi Arabic","Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--page);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5}
+body{padding:16px 16px calc(120px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+h1,h2{margin:0;font-weight:700;letter-spacing:-.01em}
+h1{font-size:26px;line-height:1.15}
+h2{font-size:18px;line-height:1.25}
+p{margin:0}
+button{font:inherit;color:inherit}
+input,textarea{font:inherit;color:inherit}
+
+.head{margin-bottom:16px}
+.head .intro{color:var(--ink2);font-size:14px;margin-top:6px}
+.head .brand{display:flex;align-items:center;gap:8px}
+.head .mark{width:26px;height:26px;border-radius:8px;background:var(--ink);color:var(--teal);display:grid;place-items:center;font-size:15px;font-weight:700}
+
+.tabs{display:flex;gap:4px;padding:4px;background:var(--muted);border-radius:10px;margin-bottom:12px}
+.tabs button{flex:1;min-width:0;height:38px;border:0;border-radius:7px;background:transparent;color:var(--ink2);font-size:14px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(37,31,33,.07)}
+
+.monthbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px}
+.monthbar .name{font-weight:700;font-size:15px}
+.monthbar button{width:38px;height:38px;border:1px solid var(--hairline);border-radius:50%;background:#fff;font-size:18px;line-height:1;cursor:pointer}
+.monthbar button:active{background:var(--muted)}
+
+.hero{background:var(--muted);border-radius:14px;padding:18px;margin-bottom:20px}
+.hero .label{color:var(--ink2);font-size:13px}
+.hero .amount{display:flex;align-items:baseline;gap:8px;margin:4px 0 10px;font-size:38px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.hero .amount .cur{font-size:14px;font-weight:400;color:var(--ink2)}
+.bar{height:8px;border-radius:99px;background:#e6e2e0;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:99px;background:var(--teal);transition:width .25s}
+.bar.over>i{background:var(--red)}
+.hero .foot{color:var(--ink2);font-size:13px;margin-top:8px}
+.hero .foot a{color:var(--ink2)}
+.linkbtn{border:0;background:none;padding:0;margin-top:8px;color:var(--ink2);font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--hairline)}
+.stats div{min-width:0}
+.stats span{display:block;font-size:12px;color:var(--ink2)}
+.stats b{font-size:16px}
+
+section{margin-bottom:26px}
+section>h2{margin-bottom:12px}
+.sec-label{color:var(--ink2);font-size:13px;margin-bottom:10px}
+
+.form{display:flex;flex-direction:column;gap:12px}
+.field-label{color:var(--ink2);font-size:13px}
+.amountwrap{display:flex;align-items:center;gap:8px;height:62px;padding:0 16px;border:1px solid var(--hairline);border-radius:10px;background:#fff;min-width:0}
+.amountwrap:focus-within{border-color:var(--teal)}
+.amountwrap input{flex:1;min-width:0;border:0;outline:none;background:none;font-size:28px;font-weight:700;letter-spacing:-.02em;text-align:end;direction:ltr;padding:0}
+.amountwrap .cur{flex:none;font-size:14px;color:var(--ink2)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border:1px solid var(--hairline);border-radius:99px;background:#fff;font-size:14px;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--teal);background:var(--teal-wash);font-weight:700}
+.textin{height:46px;padding:0 14px;border:1px solid var(--hairline);border-radius:10px;background:#fff;outline:none;width:100%}
+.textin:focus{border-color:var(--teal)}
+.btn{height:46px;padding:0 18px;border:1px solid transparent;border-radius:10px;background:var(--ink);color:#fff;font-weight:700;cursor:pointer}
+.btn:active{opacity:.9}
+.btn.ghost{background:#fff;border-color:var(--hairline);color:var(--ink);font-weight:400}
+.btn.danger{background:#fff;border-color:var(--red);color:var(--red);font-weight:400}
+.btn.small{height:38px;padding:0 14px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+.row>*{min-width:0}
+.err{color:var(--red);font-size:13px}
+.hint{color:var(--ink2);font-size:13px}
+
+ul.list{list-style:none;margin:0;padding:0}
+ul.list li{border-bottom:1px solid var(--hairline)}
+.item{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:12px 0;border:0;background:none;text-align:start;cursor:pointer}
+.badge{flex:none;width:36px;height:36px;border-radius:50%;background:var(--muted);display:grid;place-items:center;font-size:14px;color:var(--ink2)}
+.item .main{flex:1;min-width:0}
+.item .name{display:block;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .meta{display:block;font-size:12px;color:var(--ink2)}
+.item .amt{flex:none;font-weight:700;white-space:nowrap}
+.item .amt small{font-weight:400;font-size:12px;color:var(--ink2)}
+.edit{background:var(--muted);border-radius:12px;padding:12px;margin-bottom:12px;display:flex;flex-direction:column;gap:10px}
+.edit .amountwrap{height:46px;background:#fff}
+.edit .amountwrap input{font-size:20px}
+.empty{text-align:center;color:var(--ink2);font-size:14px;padding:18px 0}
+.note{background:var(--muted);border-radius:12px;padding:14px;font-size:14px;line-height:1.6}
+.note.warn{background:#fbf3ee;border:1px solid #f0e2d8}
+.note b{display:block;margin-bottom:4px}
+
+.facts{display:flex;flex-direction:column;gap:0}
+.facts div{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--hairline)}
+.facts span{color:var(--ink2);font-size:14px}
+.facts b{font-size:15px;white-space:nowrap}
+
+.chart{background:#fff;border:1px solid var(--hairline);border-radius:12px;padding:14px}
+.chart .cap{color:var(--ink2);font-size:12px;margin-top:8px}
+.bars{display:flex;flex-direction:column;gap:10px}
+.bars .b{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center}
+.bars .b .track{grid-column:1/-1;height:26px;border-radius:6px;background:var(--muted);overflow:hidden;position:relative}
+.bars .b .fill{height:100%;border-radius:6px;background:rgba(115,168,154,.38);border-inline-start:3px solid var(--teal)}
+.bars .b .nm{font-size:14px}
+.bars .b .vl{font-size:13px;font-weight:700}
+.bars .b .sh{font-size:12px;color:var(--ink2)}
+svg.line{display:block;width:100%;height:auto}
+.axis{display:flex;justify-content:space-between;color:var(--ink2);font-size:12px;margin-top:4px}
+
+footer{color:var(--ink2);font-size:12px;line-height:1.6;border-top:1px solid var(--hairline);padding-top:14px;margin-top:8px}
+.install{display:none;margin:0 0 14px;padding:12px 14px;border:1px solid var(--hairline);border-radius:12px;background:var(--teal-wash);font-size:14px}
+.install.on{display:block}
+.install p{margin:0 0 8px;color:var(--ink)}
+.install .btn{height:42px;width:100%}
+.install .x{margin-top:6px;background:none;border:0;color:var(--ink2);font-size:13px;cursor:pointer;padding:4px 0}
+.toast{position:fixed;inset-inline:16px;bottom:20px;background:var(--ink);color:#fff;padding:12px 16px;border-radius:10px;font-size:14px;text-align:center;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1;transform:none}
+@media (min-width:760px){body{padding-top:28px}.hero .amount{font-size:46px}}
+/* --- income + recurring additions --- */
+.tabs button{font-size:12.5px;padding:0 4px;height:38px}
+.hero.neg .amount{color:var(--red)}
+.hero .foot b{color:var(--ink)}
+.pos{color:#2f7f68}
+.neg{color:var(--red)}
+.item .amt.pos{color:#2f7f68}
+.tag{display:inline-block;font-size:11px;font-weight:400;padding:1px 7px;border-radius:99px;background:var(--teal-wash);color:#3f6f63;margin-inline-start:6px;vertical-align:middle}
+.tag.off{background:#f2eeee;color:var(--ink3)}
+select.textin{appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238d888a' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat left 14px center;padding-left:34px}
+.facts b.pos{color:#2f7f68}
+.facts b.neg{color:var(--red)}
+
+
+/* v3 */
+.tools{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.tools .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.tools .chips::-webkit-scrollbar{display:none}.tools .chip{flex:none}
+input[type="date"].textin{direction:ltr;text-align:end}
+.catbudgets{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.catbudgets label{display:flex;flex-direction:column;gap:5px;color:var(--ink2);font-size:13px}
+.catbudgets input{height:42px;padding:0 12px;border:1px solid var(--hairline);border-radius:10px;background:#fff;outline:none;width:100%}
+.budgetline{margin-top:10px}.budgetline .bar{margin-top:6px}
+body.dark{--ink:#f3efec;--ink2:#c9c2bf;--ink3:#9a9290;--hairline:#3a3436;--page:#171415;--ground:#211d1f;--muted:#262123;--teal:#8fc7b6;--teal-wash:rgba(143,199,182,.16);--red:#ff6b76;--red-wash:rgba(255,107,118,.14)}
+body.dark .tabs button[aria-selected="true"],body.dark .monthbar button,body.dark .amountwrap,body.dark .chip,body.dark .textin,body.dark .btn.ghost,body.dark .btn.danger,body.dark .chart,body.dark .catbudgets input,body.dark .edit .amountwrap{background:#211d1f}
+body.dark .btn{background:#f3efec;color:#171415}body.dark .btn.ghost{color:var(--ink)}body.dark .btn.danger{color:var(--red)}
+body.dark .bar{background:#3a3436}body.dark .bars .b .track{background:#262123}
+@media(max-width:520px){.catbudgets{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="head">
+  <div class="brand"><span class="mark" aria-hidden="true">م</span><h1>مصاريفي</h1></div>
+  <p class="intro">سجّل كل مصروف في ثانية، وشوف فلوسك رايحة فين قبل آخر الشهر.</p>
+</header>
+
+<section class="install" id="install" aria-live="polite"><p id="install-msg"></p><button class="btn" id="install-btn" type="button" hidden>نزّل التطبيق على موبايلك</button><button class="x" id="install-x" type="button">مش دلوقتي</button></section>
+
+<nav class="tabs" role="tablist" aria-label="أقسام التطبيق" id="tabs"></nav>
+<div class="monthbar" id="monthbar"></div>
+<main id="view"></main>
+<footer id="foot"></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var CATS = [
+    { id: 'food', label: 'أكل وشرب' },
+    { id: 'groc', label: 'بقالة' },
+    { id: 'trans', label: 'مواصلات' },
+    { id: 'bills', label: 'فواتير' },
+    { id: 'home', label: 'بيت' },
+    { id: 'health', label: 'صحة' },
+    { id: 'edu', label: 'تعليم' },
+    { id: 'fun', label: 'ترفيه' },
+    { id: 'clothes', label: 'لبس' },
+    { id: 'gifts', label: 'هدايا' },
+    { id: 'other', label: 'حاجات تانية' }
+  ];
+  var SOURCES = [
+    { id: 'salary', label: 'مرتب' },
+    { id: 'freelance', label: 'شغل حر' },
+    { id: 'business', label: 'تجارة' },
+    { id: 'gift', label: 'هدية' },
+    { id: 'other', label: 'دخل تاني' }
+  ];
+  var WALLETS = [
+    { id: 'cash', label: 'كاش' }, { id: 'wallet', label: 'محفظة إلكترونية' },
+    { id: 'card', label: 'كارت بنكي' }, { id: 'instapay', label: 'InstaPay' },
+    { id: 'other', label: 'طريقة تانية' }
+  ];
+  var MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  var CURRENCIES = [
+    { id: 'ج.م', label: 'جنيه' },
+    { id: 'ر.س', label: 'ريال' },
+    { id: 'د.إ', label: 'درهم' },
+    { id: '$', label: 'دولار' }
+  ];
+  var KEY = 'masarify.v1';
+
+  var db = load();
+  var state = {
+    view: 'home',
+    month: thisMonth(),
+    draft: { a: '', n: '', cat: 'food', when: 'today', date: today(), wallet: 'cash' },
+    query: '', filterCat: 'all',
+    edit: null,
+    idraft: { a: '', n: '', src: 'salary', when: 'today', date: today(), wallet: 'cash' },
+    iedit: null,
+    rdraft: { n: '', a: '', cat: 'bills', day: '1', wallet: 'cash' },
+    redit: null,
+    clearArmed: false,
+    error: '',
+    ierror: '',
+    rerror: ''
+  };
+
+  function walletId(id) {
+    for (var i = 0; i < WALLETS.length; i++) if (WALLETS[i].id === id) return id;
+    return 'cash';
+  }
+  function walletOf(id) {
+    for (var i = 0; i < WALLETS.length; i++) if (WALLETS[i].id === id) return WALLETS[i];
+    return WALLETS[0];
+  }
+  function validDate(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? v : today(); }
+  function applyTheme() {
+    var dark = db.settings.theme === 'dark' || (db.settings.theme !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.body.classList.toggle('dark', !!dark);
+  }
+
+  /* ---------- storage ---------- */
+
+  function blank() {
+    return { v: 3, settings: { budget: 0, cur: 'ج.م', catBudgets: {}, theme: 'auto' }, months: {}, income: {}, recurring: [] };
+  }
+
+  function normExpense(r) {
+    if (!r || typeof r !== 'object') return null;
+    var a = Number(r.a) || 0;
+    if (a <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(String(r.d || ''))) return null;
+    var o = { i: r.i || newId(), a: a, c: r.c || 'other', n: String(r.n || '').slice(0, 60), d: r.d, t: Number(r.t) || 0, w: walletId(r.w) };
+    if (r.r) o.r = String(r.r);
+    return o;
+  }
+
+  function normIncome(r) {
+    if (!r || typeof r !== 'object') return null;
+    var a = Number(r.a) || 0;
+    if (a <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(String(r.d || ''))) return null;
+    return { i: r.i || newId(), a: a, s: r.s || 'other', n: String(r.n || '').slice(0, 60), d: r.d, t: Number(r.t) || 0, w: walletId(r.w) };
+  }
+
+  function normRec(r) {
+    if (!r || typeof r !== 'object') return null;
+    var a = Number(r.a) || 0;
+    if (a <= 0) return null;
+    return {
+      i: r.i || newId(),
+      n: String(r.n || 'مصروف متكرر').slice(0, 40),
+      a: a,
+      c: r.c || 'bills',
+      day: Math.min(31, Math.max(1, parseInt(r.day, 10) || 1)),
+      start: /^\d{4}-\d{2}$/.test(String(r.start || '')) ? r.start : thisMonth(),
+      last: /^\d{4}-\d{2}$/.test(String(r.last || '')) ? r.last : null,
+      active: r.active !== false, w: walletId(r.w)
+    };
+  }
+
+  function load() {
+    var out = blank();
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return out;
+      var p = JSON.parse(raw);
+      if (!p || typeof p !== 'object') return out;
+      if (p.settings) {
+        out.settings.budget = Number(p.settings.budget) || 0;
+        out.settings.cur = p.settings.cur || 'ج.م';
+        out.settings.theme = ['auto','light','dark'].indexOf(p.settings.theme) >= 0 ? p.settings.theme : 'auto';
+        if (p.settings.catBudgets && typeof p.settings.catBudgets === 'object') {
+          Object.keys(p.settings.catBudgets).forEach(function (id) {
+            var v = Number(p.settings.catBudgets[id]) || 0;
+            if (v > 0) out.settings.catBudgets[id] = v;
+          });
+        }
+      }
+      if (p.months && typeof p.months === 'object') {
+        Object.keys(p.months).forEach(function (m) {
+          if (!/^\d{4}-\d{2}$/.test(m) || !Array.isArray(p.months[m])) return;
+          out.months[m] = p.months[m].map(normExpense).filter(Boolean);
+        });
+      }
+      if (p.income && typeof p.income === 'object') {
+        Object.keys(p.income).forEach(function (m) {
+          if (!/^\d{4}-\d{2}$/.test(m) || !Array.isArray(p.income[m])) return;
+          out.income[m] = p.income[m].map(normIncome).filter(Boolean);
+        });
+      }
+      if (Array.isArray(p.recurring)) out.recurring = p.recurring.map(normRec).filter(Boolean);
+      if (!p.v || Number(p.v) < 3) out.upgrade = true;
+    } catch (e) {}
+    return out;
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(db));
+      return true;
+    } catch (e) {
+      toast('مش قادر أحفظ على الجهاز ده. خد نسخة احتياطية من الإعدادات.');
+      return false;
+    }
+  }
+
+  function storageOk() {
+    try {
+      localStorage.setItem(KEY + '.probe', '1');
+      localStorage.removeItem(KEY + '.probe');
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /* ---------- helpers ---------- */
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function isoOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function today() { return isoOf(new Date()); }
+  function yesterday() { var d = new Date(); d.setDate(d.getDate() - 1); return isoOf(d); }
+  function thisMonth() { return today().slice(0, 7); }
+  function monthLabel(m) { var p = m.split('-'); return MONTHS[Number(p[1]) - 1] + ' ' + p[0]; }
+  function daysIn(m) { var p = m.split('-').map(Number); return new Date(p[0], p[1], 0).getDate(); }
+  function shiftMonth(m, delta) { var p = m.split('-').map(Number); var d = new Date(p[0], p[1] - 1 + delta, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+  function fmt(v) { var r = Math.round(v * 100) / 100; return r.toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+  function parseAmount(raw) {
+    var cleaned = String(raw || '').replace(/[^\d.]/g, '');
+    var parts = cleaned.split('.');
+    var joined = parts.length > 1 ? parts[0] + '.' + parts.slice(1).join('') : cleaned;
+    var v = Number(joined);
+    return isFinite(v) ? v : 0;
+  }
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function catOf(id) {
+    for (var i = 0; i < CATS.length; i++) if (CATS[i].id === id) return CATS[i];
+    return CATS[CATS.length - 1];
+  }
+  function srcOf(id) {
+    for (var i = 0; i < SOURCES.length; i++) if (SOURCES[i].id === id) return SOURCES[i];
+    return SOURCES[SOURCES.length - 1];
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function dayLabel(iso) {
+    if (iso === today()) return 'النهاردة';
+    if (iso === yesterday()) return 'امبارح';
+    var p = iso.split('-').map(Number);
+    return p[2] + ' ' + MONTHS[p[1] - 1];
+  }
+  function rows(m) { return db.months[m] || []; }
+  function incomeRows(m) { return db.income[m] || []; }
+  function toast(msg) {
+    var el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'toast on';
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.className = 'toast'; }, 2800);
+  }
+
+  /* ---------- numbers for one month ---------- */
+
+  function fixedTotal() {
+    var t = 0;
+    (db.recurring || []).forEach(function (r) { if (r.active) t += r.a; });
+    return t;
+  }
+
+  function stats(m) {
+    var list = rows(m);
+    var total = 0, todayTotal = 0, i;
+    var byCat = {};
+    var perDay = {};
+    for (i = 0; i < list.length; i++) {
+      var r = list[i];
+      total += r.a;
+      if (r.d === today()) todayTotal += r.a;
+      byCat[r.c] = (byCat[r.c] || 0) + r.a;
+      var day = Number(r.d.slice(8, 10));
+      perDay[day] = (perDay[day] || 0) + r.a;
+    }
+    var inc = 0;
+    var incomeList = incomeRows(m);
+    for (i = 0; i < incomeList.length; i++) inc += incomeList[i].a;
+
+    var isNow = m === thisMonth();
+    var totalDays = daysIn(m);
+    var nowDay = isNow ? new Date().getDate() : totalDays;
+    var cats = Object.keys(byCat).map(function (id) {
+      return { id: id, label: catOf(id).label, value: byCat[id], share: total ? byCat[id] / total : 0 };
+    }).sort(function (a, b) { return b.value - a.value; });
+
+    var series = [], running = 0, bestDay = 1, bestValue = 0;
+    for (var d = 1; d <= totalDays; d++) {
+      running += perDay[d] || 0;
+      series.push({ d: d, cum: running });
+      if ((perDay[d] || 0) > bestValue) { bestValue = perDay[d] || 0; bestDay = d; }
+    }
+    var biggest = null;
+    for (i = 0; i < list.length; i++) if (!biggest || list[i].a > biggest.a) biggest = list[i];
+
+    var sorted = list.slice().sort(function (a, b) {
+      if (a.d === b.d) return (b.t || 0) - (a.t || 0);
+      return a.d < b.d ? 1 : -1;
+    });
+
+    var incomeSorted = incomeList.slice().sort(function (a, b) {
+      if (a.d === b.d) return (b.t || 0) - (a.t || 0);
+      return a.d < b.d ? 1 : -1;
+    });
+
+    return {
+      total: total, todayTotal: todayTotal, count: list.length,
+      avg: nowDay > 0 ? total / nowDay : 0,
+      cats: cats, series: series, totalDays: totalDays,
+      bestDay: bestDay, bestValue: bestValue, biggest: biggest, sorted: sorted,
+      inc: inc, incomeCount: incomeList.length, incomeSorted: incomeSorted,
+      left: inc - total,
+      hasIncome: inc > 0,
+      usedOfIncome: inc > 0 ? Math.min(1, total / inc) : 0,
+      overIncome: inc > 0 && total > inc,
+      fixed: fixedTotal(),
+      budget: db.settings.budget || 0,
+      leftBudget: (db.settings.budget || 0) - total,
+      used: db.settings.budget > 0 ? Math.min(1, total / db.settings.budget) : 0,
+      over: db.settings.budget > 0 && total > db.settings.budget
+    };
+  }
+
+  /* ---------- recurring engine ---------- */
+
+  function hasRec(m, id) {
+    var list = rows(m);
+    for (var i = 0; i < list.length; i++) if (list[i].r === id) return true;
+    return false;
+  }
+
+  function runRecurring() {
+    if (!db.recurring || !db.recurring.length) return 0;
+    var nowM = thisMonth();
+    var todayD = new Date().getDate();
+    var made = 0, madeNow = 0, changed = false;
+    db.recurring.forEach(function (r) {
+      if (!r.active) return;
+      var start = r.start || nowM;
+      var m = (r.last && r.last >= start) ? shiftMonth(r.last, 1) : start;
+      var guard = 0;
+      while (m <= nowM && guard++ < 120) {
+        var day = Math.min(r.day, daysIn(m));
+        if (!(m < nowM || day <= todayD)) break;
+        if (!hasRec(m, r.i)) {
+          if (!db.months[m]) db.months[m] = [];
+          db.months[m].push({ i: newId(), a: r.a, c: r.c, n: r.n, d: m + '-' + pad(day), t: Date.now(), r: r.i, w: walletId(r.w) });
+          made++;
+          if (m === nowM) madeNow++;
+        }
+        r.last = m;
+        changed = true;
+        m = shiftMonth(m, 1);
+      }
+    });
+    if (changed) save();
+    runRecurring.madeNow = madeNow;
+    return made;
+  }
+
+  /* ---------- pieces ---------- */
+
+  function chip(label, pressed, attrs) {
+    return '<button type="button" class="chip" aria-pressed="' + (pressed ? 'true' : 'false') + '" ' + attrs + '>' + esc(label) + '</button>';
+  }
+
+  function catChips(current, attr) {
+    return '<div class="chips">' + CATS.map(function (c) {
+      return chip(c.label, c.id === current, 'data-' + attr + '="' + c.id + '"');
+    }).join('') + '</div>';
+  }
+
+  function srcChips(current, attr) {
+    return '<div class="chips">' + SOURCES.map(function (s) {
+      return chip(s.label, s.id === current, 'data-' + attr + '="' + s.id + '"');
+    }).join('') + '</div>';
+  }
+
+  function walletChips(current, attr) {
+    return '<div class="chips">' + WALLETS.map(function (w) {
+      return chip(w.label, w.id === current, 'data-' + attr + '="' + w.id + '"');
+    }).join('') + '</div>';
+  }
+
+  function heroHTML(s) {
+    var cur = esc(db.settings.cur);
+    var out = '<section class="hero' + (s.hasIncome && s.left < 0 ? ' neg' : '') + '">';
+    if (s.hasIncome) {
+      out += '<div class="label">' + (s.left < 0 ? 'صرفت أكتر من دخلك بـ' : 'فاضل من دخل الشهر') + '</div>';
+      out += '<div class="amount"><bdi>' + fmt(Math.abs(s.left)) + '</bdi><span class="cur">' + cur + '</span></div>';
+      out += '<div class="bar' + (s.overIncome ? ' over' : '') + '"><i style="width:' + Math.round(s.usedOfIncome * 100) + '%"></i></div>';
+      out += '<div class="foot">دخل <b><bdi>' + fmt(s.inc) + '</bdi></b> · صرفت <b><bdi>' + fmt(s.total) + '</bdi></b> · صرفك ' + Math.round(s.usedOfIncome * 100) + '% من الدخل</div>';
+      if (s.budget > 0) {
+        out += '<div class="foot">' + (s.over
+          ? 'تعديت ميزانية الشهر بـ ' + fmt(Math.abs(s.leftBudget)) + ' ' + cur
+          : 'فاضل من ميزانية الشهر ' + fmt(s.leftBudget) + ' ' + cur) + '</div>';
+      }
+    } else {
+      out += '<div class="label">صرفت الشهر ده</div>';
+      out += '<div class="amount"><bdi>' + fmt(s.total) + '</bdi><span class="cur">' + cur + '</span></div>';
+      if (s.budget > 0) {
+        out += '<div class="bar' + (s.over ? ' over' : '') + '"><i style="width:' + Math.round(s.used * 100) + '%"></i></div>';
+        out += '<div class="foot">' + (s.over
+          ? 'تعديت الميزانية بـ ' + fmt(Math.abs(s.leftBudget)) + ' ' + cur
+          : 'فاضل ' + fmt(s.leftBudget) + ' ' + cur + ' من ' + fmt(s.budget)) + '</div>';
+      }
+      out += '<button type="button" class="linkbtn" data-act="go-income">سجّل دخلك عشان تعرف فاضل كام</button>';
+    }
+    out += '<div class="stats">'
+      + '<div><span>النهاردة</span><b><bdi>' + fmt(s.todayTotal) + '</bdi></b></div>'
+      + '<div><span>عدد المصاريف</span><b><bdi>' + s.count + '</bdi></b></div>'
+      + '<div><span>متوسط اليوم</span><b><bdi>' + fmt(s.avg) + '</bdi></b></div>'
+      + '</div></section>';
+    return out;
+  }
+
+  function addFormHTML() {
+    var d = state.draft, cur = esc(db.settings.cur);
+    var out = '<section><h2>سجّل مصروف</h2><div class="form">';
+    out += '<span class="field-label">المبلغ</span>';
+    out += '<div class="amountwrap"><input id="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(d.a) + '" aria-label="المبلغ"><span class="cur">' + cur + '</span></div>';
+    out += '<span class="field-label">نوع المصروف</span>' + catChips(d.cat, 'cat');
+    out += '<input id="note" class="textin" type="text" maxlength="60" placeholder="ملاحظة صغيرة (اختياري)" aria-label="ملاحظة" value="' + esc(d.n) + '">';
+    out += '<span class="field-label">دفعت إزاي؟</span>' + walletChips(d.wallet, 'wallet');
+    out += '<span class="field-label">التاريخ</span><input id="exp-date" class="textin" type="date" value="' + esc(validDate(d.date)) + '" aria-label="تاريخ المصروف">';
+    if (state.error) out += '<p class="err" role="status">' + esc(state.error) + '</p>';
+    out += '<button type="button" class="btn" data-act="add">أضف المصروف</button>';
+    out += '</div></section>';
+    return out;
+  }
+
+  function listHTML(s) {
+    if (!s.count) {
+      return '<section><h2>مصاريف الشهر</h2><p class="empty">لسه مفيش مصاريف الشهر ده. ابدأ بأول مصروف من فوق.</p></section>';
+    }
+    var cur = esc(db.settings.cur);
+    var q = (state.query || '').trim().toLowerCase();
+    var filtered = s.sorted.filter(function (r) {
+      if (state.filterCat !== 'all' && r.c !== state.filterCat) return false;
+      if (!q) return true;
+      return (r.n || '').toLowerCase().indexOf(q) >= 0 || catOf(r.c).label.toLowerCase().indexOf(q) >= 0 || walletOf(r.w).label.toLowerCase().indexOf(q) >= 0;
+    });
+    var filteredTotal = filtered.reduce(function (sum, r) { return sum + r.a; }, 0);
+    var out = '<section><h2>مصاريف الشهر</h2><div class="tools">'
+      + '<input id="search" class="textin" type="search" placeholder="دوّر في المصاريف…" aria-label="بحث في المصاريف" value="' + esc(state.query) + '">'
+      + '<div class="chips">' + chip('الكل', state.filterCat === 'all', 'data-filtercat="all"')
+      + CATS.map(function (c) { return chip(c.label, state.filterCat === c.id, 'data-filtercat="' + c.id + '"'); }).join('')
+      + '</div></div>';
+    if (!filtered.length) return out + '<p class="empty">مفيش مصاريف مطابقة للبحث أو الفلتر ده.</p></section>';
+    out += '<p class="hint" style="margin-bottom:8px">' + filtered.length + ' مصروف · الإجمالي <bdi>' + fmt(filteredTotal) + '</bdi> ' + cur + '</p><ul class="list">';
+    filtered.forEach(function (r) {
+      var c = catOf(r.c);
+      out += '<li>';
+      out += '<button type="button" class="item" data-act="open" data-id="' + esc(r.i) + '" aria-expanded="' + (state.edit && state.edit.id === r.i ? 'true' : 'false') + '">'
+        + '<span class="badge" aria-hidden="true">' + esc(c.label.slice(0, 1)) + '</span>'
+        + '<span class="main"><span class="name">' + esc(r.n || c.label) + (r.r ? '<span class="tag">متكرر</span>' : '') + '</span>'
+        + '<span class="meta">' + (r.n ? esc(c.label) + ' · ' : '') + esc(walletOf(r.w).label) + ' · ' + esc(dayLabel(r.d)) + '</span></span>'
+        + '<span class="amt"><bdi>' + fmt(r.a) + '</bdi> <small>' + cur + '</small></span>'
+        + '</button>';
+      if (state.edit && state.edit.id === r.i) out += editHTML(state.edit);
+      out += '</li>';
+    });
+    out += '</ul><p class="hint" style="margin-top:10px">اضغط على أي مصروف عشان تعدله أو تمسحه.</p></section>';
+    return out;
+  }
+
+  function editHTML(e) {
+    var cur = esc(db.settings.cur);
+    var out = '<div class="edit">';
+    out += '<div class="amountwrap"><input type="text" inputmode="decimal" aria-label="المبلغ" value="' + esc(e.a) + '" data-edit="a"><span class="cur">' + cur + '</span></div>';
+    out += catChips(e.cat, 'editcat');
+    out += walletChips(e.wallet, 'editwallet');
+    out += '<input class="textin" type="date" aria-label="تاريخ المصروف" value="' + esc(validDate(e.date)) + '" data-edit="d">';
+    out += '<input class="textin" type="text" maxlength="60" placeholder="ملاحظة" aria-label="ملاحظة" value="' + esc(e.n) + '" data-edit="n">';
+    out += '<div class="row"><button type="button" class="btn small" data-act="save-edit">حفظ</button>'
+      + '<button type="button" class="btn small danger" data-act="delete">امسح المصروف</button>'
+      + '<button type="button" class="btn small ghost" data-act="cancel-edit">إلغاء</button></div>';
+    out += '</div>';
+    return out;
+  }
+
+  function incomeFormHTML() {
+    var d = state.idraft, cur = esc(db.settings.cur);
+    var out = '<section><h2>سجّل دخل</h2><div class="form">';
+    out += '<span class="field-label">المبلغ</span>';
+    out += '<div class="amountwrap"><input id="inc-amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(d.a) + '" aria-label="مبلغ الدخل"><span class="cur">' + cur + '</span></div>';
+    out += '<span class="field-label">مصدر الدخل</span>' + srcChips(d.src, 'src');
+    out += '<input id="inc-note" class="textin" type="text" maxlength="60" placeholder="ملاحظة صغيرة (اختياري)" aria-label="ملاحظة" value="' + esc(d.n) + '">';
+    out += '<span class="field-label">استلمته إزاي؟</span>' + walletChips(d.wallet, 'iwallet');
+    out += '<span class="field-label">التاريخ</span><input id="inc-date" class="textin" type="date" value="' + esc(validDate(d.date)) + '" aria-label="تاريخ الدخل">';
+    if (state.ierror) out += '<p class="err" role="status">' + esc(state.ierror) + '</p>';
+    out += '<button type="button" class="btn" data-act="add-income">أضف الدخل</button>';
+    out += '</div></section>';
+    return out;
+  }
+
+  function incomeListHTML(s) {
+    var cur = esc(db.settings.cur);
+    var out = '<section><h2>دخل الشهر</h2>';
+    if (!s.incomeCount) {
+      out += '<p class="empty">لسه مسجلتش دخل الشهر ده. سجّل مرتبك أو أي فلوس جتلك من فوق.</p></section>';
+      return out;
+    }
+    out += '<ul class="list">';
+    s.incomeSorted.forEach(function (r) {
+      var so = srcOf(r.s);
+      out += '<li>';
+      out += '<button type="button" class="item" data-act="open-i" data-id="' + esc(r.i) + '">'
+        + '<span class="badge" aria-hidden="true">' + esc(so.label.slice(0, 1)) + '</span>'
+        + '<span class="main"><span class="name">' + esc(r.n || so.label) + '</span>'
+        + '<span class="meta">' + (r.n ? esc(so.label) + ' · ' : '') + esc(walletOf(r.w).label) + ' · ' + esc(dayLabel(r.d)) + '</span></span>'
+        + '<span class="amt pos"><bdi>+' + fmt(r.a) + '</bdi> <small>' + cur + '</small></span>'
+        + '</button>';
+      if (state.iedit && state.iedit.id === r.i) out += incomeEditHTML(state.iedit);
+      out += '</li>';
+    });
+    out += '</ul><p class="hint" style="margin-top:10px">اضغط على أي دخل عشان تعدله أو تمسحه.</p></section>';
+    return out;
+  }
+
+  function incomeEditHTML(e) {
+    var cur = esc(db.settings.cur);
+    var out = '<div class="edit">';
+    out += '<div class="amountwrap"><input type="text" inputmode="decimal" aria-label="المبلغ" value="' + esc(e.a) + '" data-iedit="a"><span class="cur">' + cur + '</span></div>';
+    out += srcChips(e.src, 'ieditsrc');
+    out += walletChips(e.wallet, 'ieditwallet');
+    out += '<input class="textin" type="date" aria-label="تاريخ الدخل" value="' + esc(validDate(e.date)) + '" data-iedit="d">';
+    out += '<input class="textin" type="text" maxlength="60" placeholder="ملاحظة" aria-label="ملاحظة" value="' + esc(e.n) + '" data-iedit="n">';
+    out += '<div class="row"><button type="button" class="btn small" data-act="save-iedit">حفظ</button>'
+      + '<button type="button" class="btn small danger" data-act="delete-i">امسح الدخل</button>'
+      + '<button type="button" class="btn small ghost" data-act="cancel-iedit">إلغاء</button></div>';
+    out += '</div>';
+    return out;
+  }
+
+  function dayOptions(selected) {
+    var out = '';
+    for (var d = 1; d <= 31; d++) {
+      out += '<option value="' + d + '"' + (Number(selected) === d ? ' selected' : '') + '>' + d + '</option>';
+    }
+    return out;
+  }
+
+  function recFormHTML() {
+    var d = state.rdraft, cur = esc(db.settings.cur);
+    var out = '<section><h2>ضيف مصروف متكرر</h2><div class="form">';
+    out += '<input id="rec-name" class="textin" type="text" maxlength="40" placeholder="اسم المصروف (الإيجار، النت، الموبايل)" aria-label="اسم المصروف المتكرر" value="' + esc(d.n) + '">';
+    out += '<span class="field-label">المبلغ</span>';
+    out += '<div class="amountwrap"><input id="rec-amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(d.a) + '" aria-label="المبلغ"><span class="cur">' + cur + '</span></div>';
+    out += '<span class="field-label">يوم التسجيل في الشهر</span>';
+    out += '<select id="rec-day" class="textin" aria-label="يوم الشهر">' + dayOptions(d.day) + '</select>';
+    out += '<span class="field-label">نوع المصروف</span>' + catChips(d.cat, 'reccat');
+    out += '<span class="field-label">طريقة الدفع</span>' + walletChips(d.wallet, 'recwallet');
+    if (state.rerror) out += '<p class="err" role="status">' + esc(state.rerror) + '</p>';
+    out += '<button type="button" class="btn" data-act="add-rec">ضيف المتكرر</button>';
+    out += '</div></section>';
+    return out;
+  }
+
+  function recEditHTML(e) {
+    var cur = esc(db.settings.cur);
+    var out = '<div class="edit">';
+    out += '<input class="textin" type="text" maxlength="40" aria-label="اسم المصروف" value="' + esc(e.n) + '" data-redit="n">';
+    out += '<div class="amountwrap"><input type="text" inputmode="decimal" aria-label="المبلغ" value="' + esc(e.a) + '" data-redit="a"><span class="cur">' + cur + '</span></div>';
+    out += '<select class="textin" aria-label="يوم الشهر" data-redit="day">' + dayOptions(e.day) + '</select>';
+    out += catChips(e.cat, 'reditcat');
+    out += walletChips(e.wallet, 'reditwallet');
+    out += '<div class="row"><button type="button" class="btn small" data-act="save-rec">حفظ</button>'
+      + '<button type="button" class="btn small ghost" data-act="toggle-rec">' + (e.active ? 'وقّفه مؤقتًا' : 'شغّله تاني') + '</button>'
+      + '<button type="button" class="btn small danger" data-act="delete-rec">امسحه</button>'
+      + '<button type="button" class="btn small ghost" data-act="cancel-rec">إلغاء</button></div>';
+    out += '</div>';
+    return out;
+  }
+
+  function recurringHTML() {
+    var cur = esc(db.settings.cur);
+    var list = db.recurring || [];
+    var out = '<section><h2>مصاريف متكررة</h2>';
+    out += '<div class="note"><b>بتتسجل لوحدها</b>أي مصروف هنا بيتحط في الشهر لوحده في اليوم اللي تختاره. التطبيق بيسجله أول ما تفتحه في اليوم ده أو بعده.</div>';
+    if (list.length) {
+      out += '<div class="facts"><div><span>إجمالي المتكرر في الشهر</span><b><bdi>' + fmt(fixedTotal()) + '</bdi> ' + cur + '</b></div></div>';
+      out += '<ul class="list">';
+      list.forEach(function (r) {
+        out += '<li>';
+        out += '<button type="button" class="item" data-act="open-rec" data-id="' + esc(r.i) + '">'
+          + '<span class="badge" aria-hidden="true">' + r.day + '</span>'
+          + '<span class="main"><span class="name">' + esc(r.n) + (r.active ? '' : '<span class="tag off">موقوف</span>') + '</span>'
+          + '<span class="meta">' + esc(catOf(r.c).label) + ' · ' + esc(walletOf(r.w).label) + ' · يوم ' + r.day + ' من كل شهر</span></span>'
+          + '<span class="amt"><bdi>' + fmt(r.a) + '</bdi> <small>' + cur + '</small></span>'
+          + '</button>';
+        if (state.redit && state.redit.id === r.i) out += recEditHTML(state.redit);
+        out += '</li>';
+      });
+      out += '</ul>';
+    } else {
+      out += '<p class="empty">لسه مفيش مصاريف متكررة. ضيف الإيجار أو النت من تحت.</p>';
+    }
+    out += '</section>';
+    out += recFormHTML();
+    return out;
+  }
+
+  function reportHTML(s) {
+    var cur = esc(db.settings.cur);
+    var out = '<section><h2>التقرير</h2>';
+    if (!s.count && !s.incomeCount) {
+      out += '<p class="empty">لسه مفيش بيانات الشهر ده. سجّل دخل أو مصروف والتقرير هيتملى لوحده.</p></section>';
+      return out;
+    }
+    out += '<div class="facts">';
+    if (s.hasIncome) {
+      out += '<div><span>دخل الشهر</span><b class="pos"><bdi>' + fmt(s.inc) + '</bdi> ' + cur + '</b></div>';
+      out += '<div><span>الصرف</span><b><bdi>' + fmt(s.total) + '</bdi> ' + cur + '</b></div>';
+      out += '<div><span>فاضل</span><b class="' + (s.left < 0 ? 'neg' : 'pos') + '"><bdi>' + fmt(Math.abs(s.left)) + '</bdi> ' + cur + (s.left < 0 ? ' زيادة' : '') + '</b></div>';
+      out += '<div><span>صرفك من الدخل</span><b>' + Math.round(s.usedOfIncome * 100) + '%</b></div>';
+    } else {
+      out += '<div><span>إجمالي الشهر</span><b><bdi>' + fmt(s.total) + '</bdi> ' + cur + '</b></div>';
+    }
+    out += '<div><span>عدد المصاريف</span><b>' + s.count + '</b></div>'
+      + '<div><span>متوسط اليوم</span><b><bdi>' + fmt(s.avg) + '</bdi> ' + cur + '</b></div>'
+      + '<div><span>أكبر مصروف</span><b><bdi>' + fmt(s.biggest ? s.biggest.a : 0) + '</bdi> ' + cur + '</b></div>'
+      + '<div><span>أعلى يوم صرف</span><b>يوم ' + s.bestDay + ' · <bdi>' + fmt(s.bestValue) + '</bdi> ' + cur + '</b></div>';
+    if (s.fixed > 0) {
+      out += '<div><span>التزامات متكررة</span><b><bdi>' + fmt(s.fixed) + '</bdi> ' + cur + '</b></div>';
+    }
+    out += '</div></section>';
+
+    if (s.count) {
+      out += '<section><h2>فلوسك رايحة فين</h2><div class="chart"><div class="bars">';
+      s.cats.slice(0, 8).forEach(function (c) {
+        var pct = Math.round(c.share * 100);
+        out += '<div class="b"><span class="nm">' + esc(c.label) + '</span>'
+          + '<span class="vl"><bdi>' + fmt(c.value) + '</bdi> ' + cur + ' <span class="sh">· ' + pct + '%</span></span>'
+          + '<span class="track"><span class="fill" style="display:block;width:' + Math.max(3, pct) + '%"></span></span></div>';
+      });
+      out += '</div><p class="cap">النسبة دي من إجمالي مصاريف الشهر.</p></div></section>';
+
+      var budgetCats = CATS.filter(function (c) { return Number(db.settings.catBudgets[c.id]) > 0; });
+      if (budgetCats.length) {
+        out += '<section><h2>ميزانيات الفئات</h2><div class="chart">';
+        budgetCats.forEach(function (c) {
+          var spent = 0;
+          s.cats.forEach(function (x) { if (x.id === c.id) spent = x.value; });
+          var limit = Number(db.settings.catBudgets[c.id]) || 0;
+          var pct = limit ? Math.min(100, Math.round(spent / limit * 100)) : 0;
+          out += '<div class="budgetline"><div class="row" style="justify-content:space-between"><span>' + esc(c.label) + '</span><b><bdi>' + fmt(spent) + '</bdi> / <bdi>' + fmt(limit) + '</bdi> ' + cur + ' · ' + pct + '%</b></div>'
+            + '<div class="bar' + (spent > limit ? ' over' : '') + '"><i style="width:' + pct + '%"></i></div>'
+            + (spent > limit ? '<p class="err">تعديت ميزانية الفئة دي بـ ' + fmt(spent - limit) + ' ' + cur + '</p>' : '') + '</div>';
+        });
+        out += '</div></section>';
+      }
+      out += '<section><h2>الصرف يوم بيوم</h2><div class="chart">' + lineSVG(s) + '<p class="cap">الخط ده مجموع صرفك يوم ورا يوم.</p></div></section>';
+    }
+    return out;
+  }
+
+  function lineSVG(s) {
+    var w = 640, h = 220, padL = 8, padR = 8, padT = 12, padB = 18;
+    var maxV = Math.max(s.total, s.budget > 0 ? s.budget : 0, s.hasIncome ? s.inc : 0);
+    if (maxV <= 0) maxV = 1;
+    var n = s.series.length;
+    var x = function (i) { return padL + (w - padL - padR) * (n <= 1 ? 1 : 1 - i / (n - 1)); };
+    var y = function (v) { return padT + (h - padT - padB) * (1 - v / maxV); };
+    var pts = s.series.map(function (p, i) { return x(i) + ',' + y(p.cum); }).join(' ');
+    var area = x(0) + ',' + y(0) + ' ' + pts + ' ' + x(n - 1) + ',' + y(0);
+    var svg = '<svg class="line" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="مجموع الصرف التراكمي خلال الشهر">';
+    svg += '<polygon points="' + area + '" fill="rgba(115,168,154,.12)"></polygon>';
+    if (s.hasIncome) {
+      svg += '<line x1="' + padL + '" y1="' + y(s.inc) + '" x2="' + (w - padR) + '" y2="' + y(s.inc) + '" stroke="#73a89a" stroke-width="1.5" stroke-dasharray="2 5"></line>';
+    }
+    if (s.budget > 0) {
+      svg += '<line x1="' + padL + '" y1="' + y(s.budget) + '" x2="' + (w - padR) + '" y2="' + y(s.budget) + '" stroke="#c9c4c2" stroke-width="1.5" stroke-dasharray="6 6"></line>';
+    }
+    svg += '<polyline points="' + pts + '" fill="none" stroke="#73a89a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></polyline>';
+    svg += '</svg><div class="axis"><span>1</span><span>' + s.totalDays + '</span></div>';
+    if (s.hasIncome) svg += '<p class="cap">الخط المنقط الفاتح = دخل الشهر ' + fmt(s.inc) + ' ' + esc(db.settings.cur) + '</p>';
+    if (s.budget > 0) svg += '<p class="cap">الخط المتقطع = الميزانية ' + fmt(s.budget) + ' ' + esc(db.settings.cur) + '</p>';
+    return svg;
+  }
+
+  function settingsHTML(s) {
+    var cur = esc(db.settings.cur);
+    var out = '<section><h2>الميزانية والعملة</h2><div class="form">';
+    out += '<span class="field-label">ميزانية الشهر</span>';
+    out += '<div class="row"><div class="amountwrap" style="flex:1 1 180px;height:46px"><input id="budget" type="text" inputmode="decimal" placeholder="0" value="' + (db.settings.budget ? esc(String(db.settings.budget)) : '') + '" aria-label="ميزانية الشهر"><span class="cur">' + cur + '</span></div>'
+      + '<button type="button" class="btn small" data-act="save-budget">احفظ</button></div>';
+    out += '<p class="hint">سيبها فاضية لو مش عايز ميزانية. الميزانية حد للصرف، والدخل بيتسجل في تاب «الدخل».</p>';
+    out += '<span class="field-label">العملة</span><div class="chips">' + CURRENCIES.map(function (c) {
+      return chip(c.label, c.id === db.settings.cur, 'data-cur="' + esc(c.id) + '"');
+    }).join('') + '</div>';
+    out += '</div></section>';
+
+    out += '<section><h2>ميزانية كل فئة</h2><div class="form"><p class="hint">حط حد شهري للفئات المهمة بس، وسيب الباقي فاضي.</p><div class="catbudgets">'
+      + CATS.map(function (c) {
+          var v = Number(db.settings.catBudgets[c.id]) || 0;
+          return '<label>' + esc(c.label) + '<input type="text" inputmode="decimal" placeholder="0" value="' + (v ? esc(String(v)) : '') + '" data-catbudget="' + c.id + '" aria-label="ميزانية ' + esc(c.label) + '"></label>';
+        }).join('')
+      + '</div><button type="button" class="btn small" data-act="save-catbudgets">احفظ ميزانيات الفئات</button></div></section>';
+    out += '<section><h2>المظهر</h2><div class="chips">'
+      + chip('حسب الجهاز', db.settings.theme === 'auto', 'data-theme="auto"')
+      + chip('فاتح', db.settings.theme === 'light', 'data-theme="light"')
+      + chip('غامق', db.settings.theme === 'dark', 'data-theme="dark"')
+      + '</div></section>';
+    out += '<section><h2>النسخة الاحتياطية</h2><div class="form">'
+      + '<p class="hint">بياناتك محفوظة على الموبايل ده بس. نزّل نسخة كل فترة، ولو غيّرت موبايل استرجعها من هنا.</p>'
+      + '<div class="row"><button type="button" class="btn small" data-act="export">نزّل نسخة احتياطية</button>'
+      + '<button type="button" class="btn small ghost" data-act="export-csv">نزّل الشهر CSV</button>'
+      + '<label class="btn small ghost" style="display:inline-flex;align-items:center">استرجاع نسخة<input type="file" accept="application/json,.json" data-act="import" style="display:none"></label>'
+      + '</div></div></section>';
+
+    out += '<section><h2>مسح</h2><div class="form"><p class="hint">لو عايز تبدأ الشهر ده من الأول. مش هينفع ترجعهم بعد المسح.</p>';
+    if (state.clearArmed) {
+      out += '<div class="row"><button type="button" class="btn small danger" data-act="clear-do">أيوه، امسح الشهر</button>'
+        + '<button type="button" class="btn small ghost" data-act="clear-cancel">إلغاء</button></div>';
+    } else {
+      out += '<button type="button" class="btn small ghost" data-act="clear">امسح مصاريف ودخل الشهر ده</button>';
+    }
+    out += '</div></section>';
+
+    if (!storageOk()) {
+      out += '<div class="note warn"><b>الحفظ مش شغال في المتصفح ده</b>لو انت فاتح الصفحة من داخل تطبيق تاني، افتحها في كروم أو سفاري عشان المصاريف تتحفظ.</div>';
+    }
+    return out;
+  }
+
+  /* ---------- render ---------- */
+
+  var TABS = [['home', 'الرئيسية'], ['income', 'الدخل'], ['recurring', 'المتكررة'], ['report', 'التقرير'], ['settings', 'الإعدادات']];
+
+  function render() {
+    var s = stats(state.month);
+    var view = document.getElementById('view');
+    var tabs = document.getElementById('tabs');
+    var bar = document.getElementById('monthbar');
+    var cur = esc(db.settings.cur);
+
+    tabs.innerHTML = TABS.map(function (t) {
+      return '<button type="button" role="tab" data-act="tab" data-view="' + t[0] + '" aria-selected="' + (state.view === t[0]) + '">' + t[1] + '</button>';
+    }).join('');
+
+    var showMonth = state.view === 'home' || state.view === 'income' || state.view === 'report';
+    bar.style.display = showMonth ? '' : 'none';
+    bar.innerHTML = '<button type="button" data-act="month" data-delta="-1" aria-label="الشهر اللي فات">›</button>'
+      + '<span class="name">' + monthLabel(state.month) + '</span>'
+      + '<button type="button" data-act="month" data-delta="1" aria-label="الشهر اللي جاي">‹</button>';
+
+    applyTheme();
+    if (state.view === 'home') {
+      view.innerHTML = heroHTML(s) + addFormHTML() + '<div id="expense-list-wrap">' + listHTML(s) + '</div>';
+    } else if (state.view === 'income') {
+      view.innerHTML = incomeFormHTML() + incomeListHTML(s);
+    } else if (state.view === 'recurring') {
+      view.innerHTML = recurringHTML();
+    } else if (state.view === 'report') {
+      view.innerHTML = reportHTML(s);
+    } else {
+      view.innerHTML = settingsHTML(s);
+    }
+
+    document.getElementById('foot').innerHTML = 'البيانات محفوظة على الموبايل ده بس، ومفيش حاجة بتتبعت لأي حد. العملة: ' + cur;
+  }
+
+  /* ---------- actions ---------- */
+
+  function addExpense() {
+    var value = parseAmount(state.draft.a);
+    if (!value || value <= 0) {
+      state.error = 'اكتب المبلغ الأول، وبعدين اضغط إضافة.';
+      render();
+      var el = document.getElementById('amount');
+      if (el) el.focus();
+      return;
+    }
+    var date = validDate(state.draft.date);
+    var m = date.slice(0, 7);
+    if (!db.months[m]) db.months[m] = [];
+    db.months[m].push({
+      i: newId(),
+      a: value,
+      c: state.draft.cat,
+      n: (state.draft.n || '').trim(),
+      d: date, t: Date.now(), w: walletId(state.draft.wallet)
+    });
+    save();
+    state.month = m;
+    state.draft = { a: '', n: '', cat: state.draft.cat, when: 'today', date: today(), wallet: state.draft.wallet };
+    state.error = '';
+    render();
+    var input = document.getElementById('amount');
+    if (input) input.focus();
+    var st = stats(m);
+    toast(st.hasIncome
+      ? 'اتسجل. فاضل ' + fmt(st.left) + ' ' + db.settings.cur
+      : 'اتسجل. الإجمالي بقى ' + fmt(st.total) + ' ' + db.settings.cur);
+  }
+
+  function addIncome() {
+    var value = parseAmount(state.idraft.a);
+    if (!value || value <= 0) {
+      state.ierror = 'اكتب المبلغ الأول، وبعدين اضغط إضافة.';
+      render();
+      var el = document.getElementById('inc-amount');
+      if (el) el.focus();
+      return;
+    }
+    var date = validDate(state.idraft.date);
+    var m = date.slice(0, 7);
+    if (!db.income[m]) db.income[m] = [];
+    db.income[m].push({
+      i: newId(),
+      a: value,
+      s: state.idraft.src,
+      n: (state.idraft.n || '').trim(),
+      d: date, t: Date.now(), w: walletId(state.idraft.wallet)
+    });
+    save();
+    state.month = m;
+    state.idraft = { a: '', n: '', src: state.idraft.src, when: 'today', date: today(), wallet: state.idraft.wallet };
+    state.ierror = '';
+    render();
+    var input2 = document.getElementById('inc-amount');
+    if (input2) input2.focus();
+    var st = stats(m);
+    toast('اتسجل. فاضل من الشهر ' + fmt(st.left) + ' ' + db.settings.cur);
+  }
+
+  function addRecurring() {
+    var name = (state.rdraft.n || '').trim();
+    var value = parseAmount(state.rdraft.a);
+    var day = Math.min(31, Math.max(1, parseInt(state.rdraft.day, 10) || 1));
+    if (!name) {
+      state.rerror = 'اكتب اسم المصروف، مثلاً الإيجار.';
+      render();
+      return;
+    }
+    if (!value || value <= 0) {
+      state.rerror = 'اكتب المبلغ.';
+      render();
+      return;
+    }
+    db.recurring.push({
+      i: newId(), n: name.slice(0, 40), a: value, c: state.rdraft.cat,
+      day: day, start: thisMonth(), last: null, active: true, w: walletId(state.rdraft.wallet)
+    });
+    save();
+    var made = runRecurring();
+    state.rdraft = { n: '', a: '', cat: state.rdraft.cat, day: String(day), wallet: state.rdraft.wallet };
+    state.rerror = '';
+    render();
+    toast(made > 0
+      ? 'اتضاف واتسجل الشهر ده كمان.'
+      : 'اتضاف. هيتسجل يوم ' + day + ' من كل شهر.');
+  }
+
+  function saveEdit() {
+    var e = state.edit;
+    if (!e) return;
+    var value = parseAmount(e.a);
+    if (!value || value <= 0) { toast('المبلغ لازم يكون أكبر من صفر.'); return; }
+    var list = db.months[state.month] || [];
+    var found = null;
+    for (var i = 0; i < list.length; i++) if (list[i].i === e.id) found = list[i];
+    if (found) {
+      found.a = value; found.c = e.cat; found.n = (e.n || '').trim();
+      found.w = walletId(e.wallet); found.d = validDate(e.date);
+      var nm = found.d.slice(0, 7);
+      if (nm !== state.month) {
+        db.months[state.month] = list.filter(function (r) { return r.i !== e.id; });
+        if (!db.months[nm]) db.months[nm] = [];
+        db.months[nm].push(found); state.month = nm;
+      }
+    }
+    save();
+    state.edit = null;
+    render();
+    toast('اتعدل.');
+  }
+
+  function deleteRow() {
+    var e = state.edit;
+    if (!e) return;
+    var list = db.months[state.month] || [];
+    db.months[state.month] = list.filter(function (r) { return r.i !== e.id; });
+    save();
+    state.edit = null;
+    render();
+    toast('اتمسح.');
+  }
+
+  function saveIEdit() {
+    var e = state.iedit;
+    if (!e) return;
+    var value = parseAmount(e.a);
+    if (!value || value <= 0) { toast('المبلغ لازم يكون أكبر من صفر.'); return; }
+    var list = db.income[state.month] || [];
+    var found = null;
+    for (var i = 0; i < list.length; i++) if (list[i].i === e.id) found = list[i];
+    if (found) {
+      found.a = value; found.s = e.src; found.n = (e.n || '').trim();
+      found.w = walletId(e.wallet); found.d = validDate(e.date);
+      var nm = found.d.slice(0, 7);
+      if (nm !== state.month) {
+        db.income[state.month] = list.filter(function (r) { return r.i !== e.id; });
+        if (!db.income[nm]) db.income[nm] = [];
+        db.income[nm].push(found); state.month = nm;
+      }
+    }
+    save();
+    state.iedit = null;
+    render();
+    toast('اتعدل.');
+  }
+
+  function deleteIncome() {
+    var e = state.iedit;
+    if (!e) return;
+    db.income[state.month] = (db.income[state.month] || []).filter(function (r) { return r.i !== e.id; });
+    save();
+    state.iedit = null;
+    render();
+    toast('اتمسح.');
+  }
+
+  function saveRec() {
+    var e = state.redit;
+    if (!e) return;
+    var name = (e.n || '').trim();
+    var value = parseAmount(e.a);
+    var day = Math.min(31, Math.max(1, parseInt(e.day, 10) || 1));
+    if (!name) { toast('اكتب اسم المصروف.'); return; }
+    if (!value || value <= 0) { toast('المبلغ لازم يكون أكبر من صفر.'); return; }
+    for (var i = 0; i < db.recurring.length; i++) {
+      if (db.recurring[i].i === e.id) {
+        db.recurring[i].n = name.slice(0, 40);
+        db.recurring[i].a = value;
+        db.recurring[i].c = e.cat;
+        db.recurring[i].day = day;
+        db.recurring[i].w = walletId(e.wallet);
+      }
+    }
+    save();
+    state.redit = null;
+    runRecurring();
+    render();
+    toast('اتعدل. التعديل بيسري من الشهر الجاي.');
+  }
+
+  function toggleRec() {
+    var e = state.redit;
+    if (!e) return;
+    for (var i = 0; i < db.recurring.length; i++) {
+      if (db.recurring[i].i === e.id) {
+        db.recurring[i].active = !db.recurring[i].active;
+        e.active = db.recurring[i].active;
+      }
+    }
+    save();
+    render();
+    toast(e.active ? 'شغال تاني.' : 'اتوقف. مش هيتسجل تاني.');
+  }
+
+  function deleteRec() {
+    var e = state.redit;
+    if (!e) return;
+    db.recurring = db.recurring.filter(function (r) { return r.i !== e.id; });
+    save();
+    state.redit = null;
+    render();
+    toast('اتمسح. المصاريف اللي اتسجلت قبل كده فضلت زي ما هي.');
+  }
+
+  function download(name, text, type) {
+    try {
+      var blob = new Blob([text], { type: type || 'application/json;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      return true;
+    } catch (e) {
+      toast('التنزيل مش شغال هنا. افتح الصفحة في المتصفح.');
+      return false;
+    }
+  }
+
+  function exportJSON() {
+    download('masarify-backup-' + today() + '.json', JSON.stringify({
+      app: 'masarify', version: 3, exportedAt: new Date().toISOString(),
+      months: db.months, income: db.income, recurring: db.recurring, settings: db.settings
+    }, null, 2));
+  }
+
+  function exportCSV() {
+    var exp = rows(state.month), inc = incomeRows(state.month);
+    if (!exp.length && !inc.length) { toast('مفيش بيانات في الشهر ده.'); return; }
+    var lines = ['التاريخ,النوع,التصنيف,طريقة الدفع,المبلغ,العملة,ملاحظة'];
+    var out = [];
+    exp.forEach(function (r) {
+      out.push({ d: r.d, t: r.t || 0, line: [r.d, 'مصروف', catOf(r.c).label, walletOf(r.w).label, r.a, db.settings.cur, (r.n || '').replace(/,/g, ' ')].join(',') });
+    });
+    inc.forEach(function (r) {
+      out.push({ d: r.d, t: r.t || 0, line: [r.d, 'دخل', srcOf(r.s).label, walletOf(r.w).label, r.a, db.settings.cur, (r.n || '').replace(/,/g, ' ')].join(',') });
+    });
+    out.sort(function (a, b) { return a.d === b.d ? a.t - b.t : (a.d < b.d ? -1 : 1); });
+    out.forEach(function (o) { lines.push(o.line); });
+    download('masarify-' + state.month + '.csv', '\ufeff' + lines.join('\n'), 'text/csv;charset=utf-8');
+  }
+
+  function importJSON(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(String(reader.result));
+        if (!data || typeof data !== 'object') throw new Error('bad');
+        var months = data.months || {};
+        var income = data.income || {};
+        var recurring = data.recurring;
+        var cleanM = {}, cleanI = {};
+        Object.keys(months).forEach(function (m) {
+          if (!/^\d{4}-\d{2}$/.test(m) || !Array.isArray(months[m])) return;
+          cleanM[m] = months[m].map(normExpense).filter(Boolean);
+        });
+        Object.keys(income).forEach(function (m) {
+          if (!/^\d{4}-\d{2}$/.test(m) || !Array.isArray(income[m])) return;
+          cleanI[m] = income[m].map(normIncome).filter(Boolean);
+        });
+        if (!Object.keys(cleanM).length && !Object.keys(cleanI).length) throw new Error('empty');
+        Object.keys(cleanM).forEach(function (m) { db.months[m] = cleanM[m]; });
+        Object.keys(cleanI).forEach(function (m) { db.income[m] = cleanI[m]; });
+        if (Array.isArray(recurring) && recurring.length) db.recurring = recurring.map(normRec).filter(Boolean);
+        if (data.settings) {
+          db.settings.budget = Number(data.settings.budget) || db.settings.budget;
+          db.settings.cur = data.settings.cur || db.settings.cur;
+          if (['auto','light','dark'].indexOf(data.settings.theme) >= 0) db.settings.theme = data.settings.theme;
+          if (data.settings.catBudgets && typeof data.settings.catBudgets === 'object') {
+            db.settings.catBudgets = {};
+            Object.keys(data.settings.catBudgets).forEach(function (id) {
+              var v = Number(data.settings.catBudgets[id]) || 0;
+              if (v > 0) db.settings.catBudgets[id] = v;
+            });
+          }
+        }
+        save();
+        render();
+        toast('اترجعت النسخة.');
+      } catch (e) {
+        toast('الملف ده مش نسخة احتياطية صحيحة.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  /* ---------- events ---------- */
+
+  var CLICK_SEL = '[data-act], [data-cat], [data-when], [data-editcat], [data-src], [data-iwhen], [data-ieditsrc], [data-reccat], [data-reditcat], [data-cur], [data-wallet], [data-iwallet], [data-editwallet], [data-ieditwallet], [data-recwallet], [data-reditwallet], [data-filtercat], [data-theme]';
+
+  document.addEventListener('click', function (event) {
+    var el = event.target.closest(CLICK_SEL);
+    if (!el) return;
+
+    if (el.hasAttribute('data-cur')) {
+      db.settings.cur = el.getAttribute('data-cur');
+      save();
+      render();
+      return;
+    }
+
+    if (el.hasAttribute('data-cat')) {
+      state.draft.cat = el.getAttribute('data-cat');
+      var group = el.parentNode;
+      Array.prototype.forEach.call(group.querySelectorAll('[data-cat]'), function (b) {
+        b.setAttribute('aria-pressed', b === el ? 'true' : 'false');
+      });
+      return;
+    }
+
+    if (el.hasAttribute('data-when')) {
+      state.draft.when = el.getAttribute('data-when');
+      var g2 = el.parentNode;
+      Array.prototype.forEach.call(g2.querySelectorAll('[data-when]'), function (b) {
+        b.setAttribute('aria-pressed', b === el ? 'true' : 'false');
+      });
+      return;
+    }
+
+    if (el.hasAttribute('data-editcat')) {
+      if (state.edit) {
+        state.edit.cat = el.getAttribute('data-editcat');
+        render();
+      }
+      return;
+    }
+
+    if (el.hasAttribute('data-src')) {
+      state.idraft.src = el.getAttribute('data-src');
+      var g3 = el.parentNode;
+      Array.prototype.forEach.call(g3.querySelectorAll('[data-src]'), function (b) {
+        b.setAttribute('aria-pressed', b === el ? 'true' : 'false');
+      });
+      return;
+    }
+
+    if (el.hasAttribute('data-iwhen')) {
+      state.idraft.when = el.getAttribute('data-iwhen');
+      var g4 = el.parentNode;
+      Array.prototype.forEach.call(g4.querySelectorAll('[data-iwhen]'), function (b) {
+        b.setAttribute('aria-pressed', b === el ? 'true' : 'false');
+      });
+      return;
+    }
+
+    if (el.hasAttribute('data-ieditsrc')) {
+      if (state.iedit) {
+        state.iedit.src = el.getAttribute('data-ieditsrc');
+        render();
+      }
+      return;
+    }
+
+    if (el.hasAttribute('data-reccat')) {
+      state.rdraft.cat = el.getAttribute('data-reccat');
+      var g5 = el.parentNode;
+      Array.prototype.forEach.call(g5.querySelectorAll('[data-reccat]'), function (b) {
+        b.setAttribute('aria-pressed', b === el ? 'true' : 'false');
+      });
+      return;
+    }
+
+    if (el.hasAttribute('data-reditcat')) {
+      if (state.redit) {
+        state.redit.cat = el.getAttribute('data-reditcat');
+        render();
+      }
+      return;
+    }
+
+    var walletAttrs = ['wallet','iwallet','editwallet','ieditwallet','recwallet','reditwallet'];
+    for (var wi = 0; wi < walletAttrs.length; wi++) {
+      var wa = walletAttrs[wi];
+      if (el.hasAttribute('data-' + wa)) {
+        var wv = el.getAttribute('data-' + wa);
+        if (wa === 'wallet') state.draft.wallet = wv;
+        else if (wa === 'iwallet') state.idraft.wallet = wv;
+        else if (wa === 'editwallet' && state.edit) state.edit.wallet = wv;
+        else if (wa === 'ieditwallet' && state.iedit) state.iedit.wallet = wv;
+        else if (wa === 'recwallet') state.rdraft.wallet = wv;
+        else if (wa === 'reditwallet' && state.redit) state.redit.wallet = wv;
+        Array.prototype.forEach.call(el.parentNode.querySelectorAll('[data-' + wa + ']'), function (b) {
+          b.setAttribute('aria-pressed', b === el ? 'true' : 'false');
+        });
+        return;
+      }
+    }
+    if (el.hasAttribute('data-filtercat')) { state.filterCat = el.getAttribute('data-filtercat'); render(); return; }
+    if (el.hasAttribute('data-theme')) { db.settings.theme = el.getAttribute('data-theme'); save(); render(); return; }
+
+    var act = el.getAttribute('data-act');
+    if (act === 'tab') {
+      state.view = el.getAttribute('data-view');
+      state.edit = null;
+      state.iedit = null;
+      state.redit = null;
+      state.clearArmed = false;
+      render();
+      window.scrollTo(0, 0);
+    } else if (act === 'month') {
+      state.month = shiftMonth(state.month, Number(el.getAttribute('data-delta')));
+      state.edit = null;
+      state.iedit = null;
+      state.clearArmed = false;
+      render();
+    } else if (act === 'add') {
+      addExpense();
+    } else if (act === 'add-income') {
+      addIncome();
+    } else if (act === 'add-rec') {
+      addRecurring();
+    } else if (act === 'open') {
+      var id = el.getAttribute('data-id');
+      if (state.edit && state.edit.id === id) {
+        state.edit = null;
+      } else {
+        var found = null;
+        (db.months[state.month] || []).forEach(function (r) { if (r.i === id) found = r; });
+        state.edit = found ? { id: found.i, a: String(found.a), n: found.n || '', cat: found.c, date: found.d, wallet: walletId(found.w) } : null;
+      }
+      render();
+    } else if (act === 'open-i') {
+      var iid = el.getAttribute('data-id');
+      if (state.iedit && state.iedit.id === iid) {
+        state.iedit = null;
+      } else {
+        var ifound = null;
+        (db.income[state.month] || []).forEach(function (r) { if (r.i === iid) ifound = r; });
+        state.iedit = ifound ? { id: ifound.i, a: String(ifound.a), n: ifound.n || '', src: ifound.s, date: ifound.d, wallet: walletId(ifound.w) } : null;
+      }
+      render();
+    } else if (act === 'open-rec') {
+      var rid = el.getAttribute('data-id');
+      if (state.redit && state.redit.id === rid) {
+        state.redit = null;
+      } else {
+        var rfound = null;
+        (db.recurring || []).forEach(function (r) { if (r.i === rid) rfound = r; });
+        state.redit = rfound ? { id: rfound.i, n: rfound.n, a: String(rfound.a), cat: rfound.c, day: String(rfound.day), active: rfound.active, wallet: walletId(rfound.w) } : null;
+      }
+      render();
+    } else if (act === 'save-edit') {
+      saveEdit();
+    } else if (act === 'delete') {
+      deleteRow();
+    } else if (act === 'cancel-edit') {
+      state.edit = null;
+      render();
+    } else if (act === 'save-iedit') {
+      saveIEdit();
+    } else if (act === 'delete-i') {
+      deleteIncome();
+    } else if (act === 'cancel-iedit') {
+      state.iedit = null;
+      render();
+    } else if (act === 'save-rec') {
+      saveRec();
+    } else if (act === 'toggle-rec') {
+      toggleRec();
+    } else if (act === 'delete-rec') {
+      deleteRec();
+    } else if (act === 'cancel-rec') {
+      state.redit = null;
+      render();
+    } else if (act === 'go-income') {
+      state.view = 'income';
+      render();
+      window.scrollTo(0, 0);
+    } else if (act === 'save-budget') {
+      var b = document.getElementById('budget');
+      db.settings.budget = Math.max(0, parseAmount(b ? b.value : ''));
+      save();
+      render();
+      toast(db.settings.budget ? 'الميزانية اتحفظت.' : 'اتشالت الميزانية.');
+    } else if (act === 'save-catbudgets') {
+      db.settings.catBudgets = {};
+      Array.prototype.forEach.call(document.querySelectorAll('[data-catbudget]'), function (input) {
+        var v = parseAmount(input.value);
+        if (v > 0) db.settings.catBudgets[input.getAttribute('data-catbudget')] = v;
+      });
+      save(); render(); toast('ميزانيات الفئات اتحفظت.');
+    } else if (act === 'export') {
+      exportJSON();
+    } else if (act === 'export-csv') {
+      exportCSV();
+    } else if (act === 'clear') {
+      state.clearArmed = true;
+      render();
+    } else if (act === 'clear-cancel') {
+      state.clearArmed = false;
+      render();
+    } else if (act === 'clear-do') {
+      db.months[state.month] = [];
+      db.income[state.month] = [];
+      save();
+      state.clearArmed = false;
+      render();
+      toast('اتمسح.');
+    }
+  });
+
+  document.addEventListener('input', function (event) {
+    var el = event.target;
+    if (!el || !el.getAttribute) return;
+    var id = el.id;
+    var de = el.getAttribute('data-edit');
+    var di = el.getAttribute('data-iedit');
+    var dr = el.getAttribute('data-redit');
+    if (id === 'amount') { state.draft.a = el.value; state.error = ''; }
+    else if (id === 'note') { state.draft.n = el.value; }
+    else if (id === 'inc-amount') { state.idraft.a = el.value; state.ierror = ''; }
+    else if (id === 'inc-note') { state.idraft.n = el.value; }
+    else if (id === 'rec-name') { state.rdraft.n = el.value; state.rerror = ''; }
+    else if (id === 'rec-amount') { state.rdraft.a = el.value; state.rerror = ''; }
+    else if (id === 'rec-day') { state.rdraft.day = el.value; }
+    else if (id === 'exp-date') { state.draft.date = el.value; }
+    else if (id === 'inc-date') { state.idraft.date = el.value; }
+    else if (id === 'search') {
+      state.query = el.value;
+      var wrap = document.getElementById('expense-list-wrap');
+      if (wrap) {
+        var tmp = document.createElement('div');
+        tmp.innerHTML = listHTML(stats(state.month));
+        var oldSec = wrap.firstElementChild, newSec = tmp.firstElementChild;
+        var oldTools = oldSec && oldSec.querySelector('.tools'), newTools = newSec && newSec.querySelector('.tools');
+        if (oldTools && newTools) {
+          while (oldTools.nextSibling) oldTools.nextSibling.remove();
+          while (newTools.nextSibling) oldSec.appendChild(newTools.nextSibling);
+        } else {
+          wrap.innerHTML = tmp.innerHTML;
+        }
+      }
+    }
+    else if (de === 'a' && state.edit) { state.edit.a = el.value; }
+    else if (de === 'n' && state.edit) { state.edit.n = el.value; }
+    else if (de === 'd' && state.edit) { state.edit.date = el.value; }
+    else if (di === 'a' && state.iedit) { state.iedit.a = el.value; }
+    else if (di === 'n' && state.iedit) { state.iedit.n = el.value; }
+    else if (di === 'd' && state.iedit) { state.iedit.date = el.value; }
+    else if (dr === 'a' && state.redit) { state.redit.a = el.value; }
+    else if (dr === 'n' && state.redit) { state.redit.n = el.value; }
+    else if (dr === 'day' && state.redit) { state.redit.day = el.value; }
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter') return;
+    var el = event.target;
+    if (!el || !el.getAttribute) return;
+    var id = el.id;
+    if (id === 'amount' || id === 'note') { event.preventDefault(); addExpense(); }
+    else if (id === 'inc-amount' || id === 'inc-note') { event.preventDefault(); addIncome(); }
+    else if (id === 'rec-name' || id === 'rec-amount') { event.preventDefault(); addRecurring(); }
+    else if (id === 'budget') { event.preventDefault(); document.querySelector('[data-act="save-budget"]').click(); }
+    else if (el.getAttribute('data-edit')) { event.preventDefault(); saveEdit(); }
+    else if (el.getAttribute('data-iedit')) { event.preventDefault(); saveIEdit(); }
+    else if (el.getAttribute('data-redit')) { event.preventDefault(); saveRec(); }
+  });
+
+  document.addEventListener('change', function (event) {
+    var el = event.target;
+    if (!el || !el.getAttribute) return;
+    if (el.getAttribute('data-act') === 'import' && el.files && el.files[0]) {
+      importJSON(el.files[0]);
+      return;
+    }
+    if (el.getAttribute('data-redit') === 'day' && state.redit) state.redit.day = el.value;
+  });
+
+  /* ---------- boot ---------- */
+
+  if (db.upgrade) {
+    delete db.upgrade;
+    save();
+  }
+  var madeCount = runRecurring();
+  render();
+  if (runRecurring.madeNow > 0) {
+    toast('اتسجل ' + runRecurring.madeNow + ' مصروف متكرر الشهر ده.');
+  } else if (madeCount > 0) {
+    toast('اتسجلت ' + madeCount + ' مصاريف متكررة في شهور فاتت.');
+  }
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+  }
+  var box = document.getElementById('install'), msg = document.getElementById('install-msg'),
+      btn = document.getElementById('install-btn'), later = document.getElementById('install-x');
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  var ua = navigator.userAgent || '';
+  var isIOS = /iPad|iPhone|iPod/.test(ua);
+  var dismissed = false; try { dismissed = sessionStorage.getItem('mx-install-x') === '1'; } catch (e) {}
+  var deferred = null;
+  function show(text, withBtn) {
+    if (standalone || dismissed) return;
+    msg.textContent = text; btn.hidden = !withBtn; box.classList.add('on');
+  }
+  function hide() { box.classList.remove('on'); }
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); deferred = e;
+    show('نزّل مصاريفي على موبايلك وافتحه زي أي تطبيق، وهيشتغل حتى من غير نت.', true);
+  });
+  btn.addEventListener('click', function () {
+    if (!deferred) return;
+    deferred.prompt();
+    deferred.userChoice.then(function () { deferred = null; hide(); });
+  });
+  window.addEventListener('appinstalled', function () { deferred = null; hide(); });
+  later.addEventListener('click', function () { dismissed = true; try { sessionStorage.setItem('mx-install-x', '1'); } catch (e) {} hide(); });
+  if (isIOS) {
+    show('عشان تنزّله: اضغط زرار المشاركة في سفاري، وبعدين "إضافة إلى الشاشة الرئيسية".', false);
+  } else {
+    setTimeout(function () {
+      if (!deferred) show('لو مفيش زرار تنزيل: افتح قايمة المتصفح (النقط التلاتة فوق) واختار "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية".', false);
+    }, 4000);
+  }
+})();
+</script>
+</body>
+</html>
