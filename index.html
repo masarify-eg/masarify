@@ -1494,7 +1494,7 @@ body.dark .bar{background:#3a3436}body.dark .bars .b .track{background:#262123}
 (function () {
   'use strict';
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+    window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js').catch(function () {}); });
   }
   var box = document.getElementById('install'), msg = document.getElementById('install-msg'),
       btn = document.getElementById('install-btn'), later = document.getElementById('install-x');
